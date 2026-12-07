@@ -5,7 +5,8 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createWebsiteServer } from '../server.mjs';
+import { createWebsiteServer } from '../scripts/local-server.mjs';
+import vercelInquiries from '../api/inquiries.mjs';
 
 const example = {
   name: 'Sample Visitor', email: 'visitor@example.com', phone: '+63 912 345 6789',
@@ -88,4 +89,19 @@ test('email mode forwards the verified topic and reply address and requires an a
 test('production without email configuration cannot save or confirm a test submission', async t => {
   const { submit } = await startServer(t, { env: { NODE_ENV: 'production', INQUIRY_MODE: 'local' } });
   assert.equal((await submit(example)).status, 503);
+});
+
+test('the deployed inquiry entry point handles requests as a standalone function', async () => {
+  const url = 'https://mrn-premier.vercel.app/api/inquiries';
+  const read = await vercelInquiries.fetch(new Request(url));
+  assert.equal(read.status, 405);
+  assert.equal(read.headers.get('allow'), 'POST');
+
+  const invalid = await vercelInquiries.fetch(new Request(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
+    body: JSON.stringify({ ...example, reference: 'unknown-listing' }),
+  }));
+  assert.equal(invalid.status, 422);
+  assert.equal(invalid.headers.get('cache-control'), 'no-store');
 });

@@ -4,9 +4,10 @@ The website includes the Immersive Gallery homepage, sale and lease listings, pr
 
 ## Run locally
 
-Use Node.js 22.13 or newer. The site has no npm dependencies.
+Use Node.js 22.13 or newer.
 
 ```sh
+npm ci
 npm run dev
 npm test
 ```
@@ -21,4 +22,8 @@ Edit `public/catalog.mjs` to update the property records, feature a listing on t
 
 Copy `.env.example` to `.env`. Set `INQUIRY_MODE=email`, put the receiving inbox in `INQUIRY_TO`, and supply `INQUIRY_FROM` from a verified sender domain plus `RESEND_API_KEY`. Keep those values in the local environment or the hosting provider’s environment settings. The visitor’s email is used as the reply-to address.
 
-With `NODE_ENV=production`, email delivery is required. The form confirms an inquiry after the mail provider accepts it. If delivery fails, the page keeps the visitor’s details and allows them to retry. Test delivery to the configured inbox before publishing.
+In production, email delivery is required. The form confirms an inquiry after the mail provider accepts it. If delivery fails, the page keeps the visitor’s details and allows them to retry. Test delivery to the configured inbox before publishing.
+
+## Vercel
+
+Vercel serves `public/` as static assets and runs `api/inquiries.mjs` for submissions. The homepage can load independently of the inquiry service. Set the email variables in the Vercel project’s environment settings to enable live delivery.
