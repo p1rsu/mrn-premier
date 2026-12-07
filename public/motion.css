@@ -1,0 +1,75 @@
+:root { --ease-out: cubic-bezier(.23, 1, .32, 1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero .panel-image {
+    animation: hero-photo-reveal 720ms var(--ease-out) backwards;
+  }
+
+  .home-hero h1 {
+    animation: content-arrival 490ms var(--ease-out) 90ms backwards;
+  }
+
+  .home-hero__support {
+    animation: content-arrival 390ms var(--ease-out) 170ms backwards;
+  }
+
+  .route-enter {
+    animation: content-arrival 280ms var(--ease-out);
+  }
+
+  @keyframes hero-photo-reveal {
+    from { clip-path: inset(0 0 16%); transform: scale(1.035); }
+    to { clip-path: inset(0); transform: none; }
+  }
+
+  @keyframes content-arrival {
+    from { opacity: .74; transform: translateY(10px); }
+  }
+
+  .button { transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 100ms var(--ease-out); }
+  .button:active:not(:focus-visible) {
+    transform: scale(.97);
+    transition-duration: 140ms, 140ms, 160ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .desktop-nav a::after,
+  .button .arrow,
+  :is(.entry-panel, .project-feature, .home-hero__support, .home-project) .arrow {
+    transition: transform 150ms var(--ease-out);
+  }
+
+  .button:hover .arrow,
+  :is(.entry-panel a, .project-feature, .home-hero__support a, .home-project a):hover .arrow {
+    transform: translateX(25%);
+  }
+
+  .property-link .media-frame img {
+    transition: transform 240ms var(--ease-out);
+  }
+
+  .property-link:hover .media-frame img {
+    transform: scale(1.035);
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .mobile-menu summary:not(:focus-visible) .menu-icon::before,
+  .mobile-menu summary:not(:focus-visible) .menu-icon::after {
+    transition: transform 150ms var(--ease-out);
+  }
+
+  .mobile-menu[open] > nav {
+    opacity: 1;
+    transform: none;
+    transform-origin: top right;
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+
+  @starting-style {
+    .mobile-menu[open] > nav { opacity: 0; transform: scale(.97); }
+  }
+
+  .mobile-menu:has(:focus-visible) > nav { transition: none; }
+}
