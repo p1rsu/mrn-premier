@@ -1,6 +1,7 @@
 import { properties, project, services } from './catalog.mjs';
 
 const company = 'MRN Premier Realty & Construction';
+const adviceLabel = 'Get Expert Advice';
 const mainNavigation = [
   ['#properties/sale', 'Properties'],
   ['#services', 'Services'],
@@ -45,7 +46,8 @@ function detailUrl(item, type = 'all') {
 
 function brand() {
   return `<a class="brand" href="#home" aria-label="${company}, home">
-    <span class="brand-name">MRN Premier</span><span class="brand-description">Realty &amp; Construction</span>
+    <span class="brand-name"><span class="brand-initials">MRN</span> Premier</span>
+    <span class="brand-description">Realty &amp; Construction</span>
   </a>`;
 }
 
@@ -54,7 +56,7 @@ function siteHeader(isHome) {
     <div class="frame header-content">
       ${brand()}
       <nav class="desktop-nav" aria-label="Main">${navigationLinks}</nav>
-      <a class="header-contact" href="#inquiry">Request a consultation</a>
+      <a class="header-contact" href="#inquiry">${adviceLabel}</a>
       <details class="mobile-menu">
         <summary>
           <span class="menu-open-label">Menu</span><span class="menu-close-label">Close</span>
@@ -62,7 +64,7 @@ function siteHeader(isHome) {
         </summary>
         <nav class="mobile-nav" aria-label="Main">
           ${mobileNavigationLinks}
-          <a class="mobile-nav__contact" href="#inquiry"><span class="editorial">Request a consultation</span>${arrow}</a>
+          <a class="mobile-nav__contact" href="#inquiry"><span class="editorial">${adviceLabel}</span>${arrow}</a>
         </nav>
       </details>
     </div>
@@ -98,7 +100,7 @@ function homePage() {
       <h1 tabindex="-1"><span>Building Dreams.</span> <span class="editorial">Delivering Excellence.</span></h1>
       <div class="home-hero__support">
         <p>Your trusted partner in property acquisition, leasing, construction, and renovation services.</p>
-        <a class="text-link" href="#inquiry">Request a consultation ${arrow}</a>
+        <a class="text-link" href="#inquiry">${adviceLabel} ${arrow}</a>
       </div>
     </div>
   </section>
@@ -272,10 +274,10 @@ function inquiryDetails(kind, item, type) {
       back: '#services', backLabel: 'Back to services',
     };
   }
-  return { title: 'Request a consultation', back: '#home', backLabel: 'Back to home' };
+  return { title: adviceLabel, back: '#home', backLabel: 'Back to home' };
 }
 
-function inquiryPage({ kind, item, title, context, back, backLabel, submitLabel = 'Request a consultation' }) {
+function inquiryPage({ kind, item, title, context, back, backLabel, submitLabel = adviceLabel }) {
   return `<section class="frame inquiry-page">
     <nav class="crumb" aria-label="Breadcrumb"><a href="${back}">${backLabel}</a></nav>
     <h1 tabindex="-1">${title}</h1>

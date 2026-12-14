@@ -12,6 +12,13 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('fonts/bodoni-moda-bold-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   --olive: #5d5839;
   --paper: #f8f3ed;
@@ -115,9 +122,25 @@ button.text-link { border: 0; background: none; padding: .55rem 0; }
   gap: clamp(.85rem, 2.1vw, 2.4rem);
   min-height: 96px;
 }
-.brand { display: inline-flex; flex-direction: column; align-items: flex-start; justify-self: start; gap: .2rem; text-decoration: none; }
-.brand-name { white-space: nowrap; font: italic 2.4rem/1 var(--serif); }
-.brand-description { font-size: .76rem; letter-spacing: .03em; }
+.brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-self: start;
+  gap: .16em;
+  font-size: 2.35rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.brand-name { font: 700 1em/1 var(--serif); }
+.brand-initials { letter-spacing: .045em; }
+.brand-description {
+  font-size: .4em;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
 .desktop-nav, .footer-content nav { display: flex; align-items: center; gap: clamp(1rem, 3.4vw, 3.25rem); }
 .desktop-nav a, .footer-content nav a { text-decoration: none; }
 .desktop-nav a { position: relative; font-size: .935rem; font-weight: 500; }
@@ -391,13 +414,13 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
 
 .site-footer { background: var(--olive); color: var(--paper); padding-block: clamp(2.5rem, 5vw, 4.5rem) 1.5rem; }
 .footer-content { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: end; }
-.footer-content .brand-name { font-size: clamp(2.35rem, 4.65vw, 4.5rem); }
+.footer-content .brand { font-size: clamp(2.25rem, 4vw, 3.75rem); }
 .footer-content .brand + p { margin-top: 1rem; }
 .footer-note { grid-column: 1/-1; border-top: 1px solid color-mix(in srgb, currentColor 46%, transparent); padding-top: 1rem; font-size: .82rem; }
 
 @media (min-width: 761px) and (max-width: 950px) {
   .header-content, .desktop-nav, .footer-content nav { gap: 1rem; }
-  .header-content .brand-name { font-size: 2rem; }
+  .header-content .brand { font-size: 2rem; }
 }
 
 @media (max-width: 900px) {
@@ -407,8 +430,7 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
 
 @media (max-width: 760px) {
   .header-content { grid-template-columns: 1fr auto; min-height: 78px; gap: .8rem; }
-  .header-content .brand-name { font-size: clamp(1.45rem, 7.5vw, 1.87rem); }
-  .brand-description { font-size: .72rem; }
+  .header-content .brand { font-size: clamp(1.5rem, 7.8vw, 2rem); }
   .desktop-nav, .header-contact { display: none; }
   .mobile-menu { display: block; position: relative; }
   .mobile-menu summary {
