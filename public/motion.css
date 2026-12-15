@@ -17,6 +17,15 @@
     animation: content-arrival 280ms var(--ease-out);
   }
 
+  .service-spread .elevation {
+    animation: reveal-elevation 720ms var(--ease-out) backwards;
+  }
+
+  @keyframes reveal-elevation {
+    from { clip-path: inset(0 90% 0 0); }
+    to { clip-path: inset(0); }
+  }
+
   @keyframes hero-photo-reveal {
     from { clip-path: inset(0 0 16%); transform: scale(1.035); }
     to { clip-path: inset(0); transform: none; }

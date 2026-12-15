@@ -3,18 +3,44 @@ import { properties, project, services } from './catalog.mjs';
 const company = 'MRN Premier Realty & Construction';
 const adviceLabel = 'Get Expert Advice';
 const mainNavigation = [
-  ['#properties/sale', 'Properties'],
-  ['#services', 'Services'],
+  ['#home', 'Home'],
+  ['#properties/sale', 'Buy'],
+  ['#properties/lease', 'Lease'],
+  ['#services', 'Build'],
   ['#projects', 'Projects'],
 ];
-const navigationLinks = mainNavigation.map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
 const markets = { sale: 'For sale', lease: 'For lease' };
-const types = { all: 'All property types', house: 'House', condo: 'Condominium', commercial: 'Commercial' };
+const types = { all: 'All types', house: 'House', condo: 'Condominium', commercial: 'Commercial' };
 const app = document.querySelector('#app');
 
 const arrow = '<span class="arrow" aria-hidden="true"></span>';
-const mobileNavigationLinks = mainNavigation.map(([href, label]) =>
-  `<a class="mobile-nav__link" href="${href}"><span class="editorial">${label}</span>${arrow}</a>`).join('');
+const elevation = '<img class="elevation" src="media/elevation.svg" alt="">';
+
+// The same silhouettes identify each path from the home page to its inquiry.
+const symbols = {
+  '#home': '<path d="M3 29h26M6 29V13a10 10 0 0 1 20 0v16M10 29V13a6 6 0 0 1 12 0v16M10 14h12m-4 7h1"/>',
+  '#properties/sale': '<path d="M2 15 16 3l14 12M5 12.5V28h22V12.5M13 28V17h6v11M22 8V5h4v6"/>',
+  '#properties/lease': '<path d="M15 16a8.5 8.5 0 1 1 4 3.7L16 23h-4v4H8v2H3v-5Z"/><circle cx="23" cy="9" r="2.3"/>',
+  '#services': '<circle cx="16" cy="8" r="3.5"/><path d="M16 1.5v3m-2.2 6.3L5 28.5M18.2 10.8 27 28.5M4 16a15 15 0 0 0 24 0M16 19v6"/>',
+  '#projects': '<path d="M2 28h28M5 28V11l10-5v22m0-15 7-4v19m0-12 5-2v14M10 13v2m0 4v2m9-6v2m0 4v2"/>',
+  '#inquiry': '<rect x="3" y="6" width="26" height="20" rx="1"/><path d="m4 8 12 10L28 8"/>',
+};
+
+function sectionMark(href) {
+  if (!Object.hasOwn(symbols, href)) return '';
+  return `<svg class="section-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"
+    fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${symbols[href]}</svg>`;
+}
+
+function navigationLinks(active, mobile = false) {
+  return mainNavigation.map(([href, label]) => {
+    const current = href === active ? ' aria-current="location"' : '';
+    const mark = mobile || (current && href !== '#home') ? sectionMark(href) : '';
+    const content = mobile ? `<span class="editorial">${label}</span>${arrow}` : label;
+    return `<a href="${href}"${mobile ? ' class="mobile-nav__link"' : ''}${current}>${mark}${content}</a>`;
+  }).join('');
+}
+
 // Tabler map-pin outline. See NOTICE.txt for the MIT license.
 const pin = `<svg class="pin" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
   <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
@@ -44,6 +70,10 @@ function detailUrl(item, type = 'all') {
   return `#property/${item.id}${type === 'all' ? '' : `?type=${type}`}`;
 }
 
+function inquiryUrl(kind, item, type = 'all') {
+  return `#inquiry/${kind}/${item.id}${type === 'all' ? '' : `?type=${type}`}`;
+}
+
 function brand() {
   return `<a class="brand" href="#home" aria-label="${company}, home">
     <span class="brand-name"><span class="brand-initials">MRN</span> Premier</span>
@@ -51,42 +81,62 @@ function brand() {
   </a>`;
 }
 
-function siteHeader(isHome) {
+function siteHeader(active, contact) {
+  const isHome = active === '#home';
   return `<header class="site-header${isHome ? ' site-header--home' : ''}">
     <div class="frame header-content">
       ${brand()}
-      <nav class="desktop-nav" aria-label="Main">${navigationLinks}</nav>
-      <a class="header-contact" href="#inquiry">${adviceLabel}</a>
+      <nav class="desktop-nav" aria-label="Main">${navigationLinks(active)}</nav>
+      ${contact ? `<a class="header-contact" href="${contact}">${adviceLabel}</a>` : ''}
       <details class="mobile-menu">
         <summary>
           <span class="menu-open-label">Menu</span><span class="menu-close-label">Close</span>
           <span class="menu-icon" aria-hidden="true"></span>
         </summary>
         <nav class="mobile-nav" aria-label="Main">
-          ${mobileNavigationLinks}
-          <a class="mobile-nav__contact" href="#inquiry"><span class="editorial">${adviceLabel}</span>${arrow}</a>
+          ${navigationLinks(active, true)}
+          ${contact ? `<a class="mobile-nav__contact" href="${contact}"><span class="editorial">${adviceLabel}</span>${arrow}</a>` : ''}
         </nav>
       </details>
     </div>
   </header>`;
 }
 
-function siteFooter() {
+function siteFooter(active, contact) {
   return `<footer class="site-footer"><div class="frame footer-content">
     <div>${brand()}<p>Building Dreams. Delivering Excellence.</p></div>
-    <nav aria-label="Footer">${navigationLinks}<a href="#inquiry">Contact</a></nav>
+    <nav aria-label="Footer">${navigationLinks(active)}${contact ? `<a href="${contact}">${adviceLabel}</a>` : ''}</nav>
     <p class="footer-note">Photographs are illustrative. Sample listings and projects are labeled.</p>
   </div></footer>`;
 }
 
-function propertyCard(item, type = 'all', heading = 'h2') {
+function pagePath(active, current, { back, backLabel, parent } = {}) {
+  const section = mainNavigation.find(([href]) => href === active);
+  const mark = sectionMark(active || '#inquiry');
+  const links = [['#home', 'Home']];
+  if (section && current !== section[1]) links.push(section);
+  if (parent) links.push(parent);
+  return `<div class="frame page-path">
+    <nav class="crumb" aria-label="Breadcrumb">
+      ${links.map(([href, label]) => `<a href="${href}">${escapeText(label)}</a>`).join('')}
+      <span aria-current="page">${!back ? mark : ''}${escapeText(current)}</span>
+    </nav>
+    ${back ? `<a class="back-link" href="${back}" data-return>${arrow}${backLabel}</a>
+      <span class="mobile-location">${mark}${section?.[1] ?? 'Inquiry'}</span>` : ''}
+  </div>`;
+}
+
+function propertyCard(item, type = 'all', featured = false) {
+  const heading = featured ? 'h3' : 'h2';
+  const compact = item.market === 'lease' && !featured;
+  const caption = featured ? `${sectionMark(listingUrl(item.market))}${markets[item.market]} · ${types[item.type]}` : types[item.type];
   return `<article class="property-card">
     <a class="property-link" href="${detailUrl(item, type)}">
       <div class="media-frame">${picture(item, { className: 'listing-photo' })}</div>
       <div class="card-body">
-        <div class="card-meta"><span>${markets[item.market]}</span>${item.sample ? '<span>Sample listing</span>' : ''}</div>
-        <${heading} class="card-title"><span>${escapeText(item.title)}</span>${arrow}</${heading}>
-        <p class="card-type">${types[item.type]}</p>
+        <${heading} class="card-title"><span>${escapeText(item.title)}</span>${compact ? '' : arrow}</${heading}>
+        <div class="card-meta"><span>${caption}</span>${item.sample ? '<span>Sample listing</span>' : ''}</div>
+        ${compact ? `<span class="text-link">View lease details ${arrow}</span>` : ''}
       </div>
     </a>
   </article>`;
@@ -99,26 +149,26 @@ function homePage() {
     <div class="frame home-hero__content">
       <h1 tabindex="-1"><span>Building Dreams.</span> <span class="editorial">Delivering Excellence.</span></h1>
       <div class="home-hero__support">
-        <p>Your trusted partner in property acquisition, leasing, construction, and renovation services.</p>
+        <p>Find a home to buy or lease, or plan a new build or renovation.</p>
         <a class="text-link" href="#inquiry">${adviceLabel} ${arrow}</a>
       </div>
     </div>
   </section>
   <nav class="frame entry-panel" aria-label="Buy, lease or build">
-    <a href="#properties/sale"><span class="entry-title editorial">Buy</span><span>Properties for sale</span>${arrow}</a>
-    <a href="#properties/lease"><span class="entry-title editorial">Lease</span><span>Spaces for lease</span>${arrow}</a>
-    <a href="#services"><span class="entry-title editorial">Build</span><span>Construction and renovation</span>${arrow}</a>
+    <a href="#properties/sale">${sectionMark('#properties/sale')}<span class="entry-title editorial">Buy</span><span>Properties for sale</span>${arrow}</a>
+    <a href="#properties/lease">${sectionMark('#properties/lease')}<span class="entry-title editorial">Lease</span><span>Properties for lease</span>${arrow}</a>
+    <a href="#services">${sectionMark('#services')}<span class="entry-title editorial">Build</span><span>Construction &amp; renovation</span>${arrow}</a>
   </nav>
   <section class="frame home-featured" aria-labelledby="featured-heading">
-    <div class="section-heading"><h2 id="featured-heading" class="editorial">Featured properties</h2><a class="text-link" href="#properties/sale">Browse properties ${arrow}</a></div>
-    <div class="property-grid">${properties.filter(item => item.featured).map(item => propertyCard(item, 'all', 'h3')).join('')}</div>
+    <h2 id="featured-heading" class="editorial">Featured properties</h2>
+    <div class="property-grid">${properties.filter(item => item.featured).map(item => propertyCard(item, 'all', true)).join('')}</div>
   </section>
   <section class="home-project" aria-labelledby="home-project-heading">
     <div class="frame home-project__layout">
       <div class="home-project__copy">
         <h2 id="home-project-heading" class="editorial">From plans to built spaces.</h2>
         <p>Explore construction and renovation.</p>
-        <a class="text-link" href="#project/${project.id}">View project ${arrow}</a>
+        <a class="text-link" href="#project/${project.id}">${sectionMark('#projects')}View project ${arrow}</a>
       </div>
       <figure>
         ${picture(project)}
@@ -130,22 +180,20 @@ function homePage() {
 
 function browsePage(market, type) {
   const tabs = Object.entries(markets).map(([key, label]) =>
-    `<a href="${listingUrl(key)}"${key === market ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+    `<a href="${listingUrl(key, type)}"${key === market ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   const choices = Object.entries(types).map(([key, label]) =>
     `<option value="${key}"${key === type ? ' selected' : ''}>${label}</option>`).join('');
 
   return `<section class="frame browse-page" data-market="${market}">
-    <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a><span aria-hidden="true">/</span><span>Properties</span></nav>
     <div class="browse-intro">
       <h1 tabindex="-1">Properties <span class="editorial">${markets[market].toLowerCase()}</span></h1>
-      <p>Sample listings with illustrative photography.</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite"></p>
     </div>
     <div class="browse-toolbar">
       <nav class="market-nav" aria-label="Property listing type">${tabs}</nav>
       <label class="filter-label" for="property-type">Property type</label>
       <select id="property-type">${choices}</select>
     </div>
-    <p id="results-count" class="results-count" role="status" aria-live="polite"></p>
     <div id="property-results" class="property-grid"></div>
   </section>`;
 }
@@ -160,22 +208,23 @@ function showResults(market, type) {
 }
 
 function propertyDetail(item, type) {
-  const query = type === 'all' ? '' : `?type=${type}`;
   const priceLabel = item.market === 'sale' ? 'Asking price' : 'Lease rate';
-  return `<section class="frame detail-page">
-    <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a><span aria-hidden="true">/</span><a href="${listingUrl(item.market, type)}">${markets[item.market]}</a></nav>
+  const hasDetails = item.price || item.location || item.area;
+  return `<section class="frame detail-page" data-market="${item.market}">
     <div class="detail-layout">
-      <div class="detail-title"><p class="item-label">${markets[item.market]}${item.sample ? ' · Sample listing' : ''}</p><h1 class="editorial" tabindex="-1">${escapeText(item.title)}</h1></div>
+      <div class="detail-title"><h1 class="editorial" tabindex="-1">${escapeText(item.title)}</h1>
+        <p class="item-label">${markets[item.market]}${item.sample ? ' · Sample listing' : ''}</p></div>
       <figure class="detail-photo">${picture(item, { eager: true })}<figcaption>Illustrative photography</figcaption></figure>
       <div class="detail-specs">
         <h2>Property details</h2>
         <dl class="facts">
           <div><dt>Property type</dt><dd>${types[item.type]}</dd></div>
-          <div><dt>${priceLabel}</dt><dd>${escapeText(item.price || 'On inquiry')}</dd></div>
+          ${hasDetails ? `<div><dt>${priceLabel}</dt><dd>${escapeText(item.price || 'On inquiry')}</dd></div>
           <div><dt>${pin} Location</dt><dd>${escapeText(item.location || 'On inquiry')}</dd></div>
-          <div><dt>Floor area</dt><dd>${escapeText(item.area || 'On inquiry')}</dd></div>
+          <div><dt>Floor area</dt><dd>${escapeText(item.area || 'On inquiry')}</dd></div>` : ''}
         </dl>
-        ${action(`#inquiry/property/${item.id}${query}`, 'Inquire about this property')}
+        ${hasDetails ? '' : `<p>Ask about the ${item.market === 'sale' ? 'price' : 'lease rate'}, location and floor area.</p>`}
+        ${action(inquiryUrl('property', item, type), item.market === 'sale' ? 'Ask about buying' : 'Ask about leasing')}
       </div>
     </div>
   </section>`;
@@ -183,58 +232,48 @@ function propertyDetail(item, type) {
 
 function servicesPage() {
   const exterior = { image: 'services-construction.webp', alt: 'Exposed concrete floors and formwork on a building under construction' };
-  const interior = { image: 'services-interior.webp', alt: 'A finished sitting room framed by a hallway and doorway' };
 
-  return `<section class="frame photo-panel services-hero">
-    ${picture(exterior, { className: 'panel-image', eager: true })}
-    <div class="frame hero-content">
-      <h1 tabindex="-1">Construction <span class="editorial">&amp; renovation</span></h1>
-      <a class="text-link" href="#projects">View projects ${arrow}</a>
-    </div>
-  </section>
-  <div class="frame service-spread">
+  return `<section class="frame service-spread">
+    <h1 tabindex="-1">Build <span class="editorial">&amp; renovate</span></h1>
+    ${elevation}
     <div class="service-offerings">
       ${services.map(service => `<section class="service-offering" aria-labelledby="${service.id}-heading">
         <h2 id="${service.id}-heading" class="editorial">${service.title}</h2>
         <p>${service.description}</p>
-        ${action(`#inquiry/service/${service.id}`, `Discuss ${service.title.toLowerCase()}`)}
+        <a class="text-link" href="${inquiryUrl('service', service)}">Discuss ${service.title.toLowerCase()}${arrow}</a>
       </section>`).join('')}
     </div>
-    <figure class="service-photo">
-      ${picture(interior)}<figcaption>Illustrative interior photography</figcaption>
-    </figure>
-  </div>`;
+    <a class="service-photo photo-panel" href="#projects">
+      ${picture(exterior, { className: 'panel-image', eager: true })}
+      <span class="text-link">${sectionMark('#projects')}View projects ${arrow}</span>
+    </a>
+  </section>`;
 }
 
 function projectsPage() {
   return `<section class="frame projects-page">
-    <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a><span aria-hidden="true">/</span><span aria-current="page">Projects</span></nav>
     <div class="section-heading projects-heading">
-      <h1 tabindex="-1">Projects</h1>
-      <a class="text-link" href="#services">Explore construction and renovation ${arrow}</a>
+      <h1 tabindex="-1">Project <span class="editorial">gallery</span></h1>
+      <a class="text-link" href="#services">Plan a build or renovation ${arrow}</a>
     </div>
     <a class="project-feature" href="#project/${project.id}" aria-labelledby="project-feature-title"${project.sample ? ' aria-describedby="project-feature-label"' : ''}>
       ${picture(project, { className: 'project-feature-photo', eager: true })}
       <div class="project-feature-caption">
-        ${project.sample ? '<p id="project-feature-label">Sample project</p>' : ''}
-        <h2 id="project-feature-title" class="card-title"><span>${escapeText(project.title)}</span>${arrow}</h2>
-        <p class="project-feature-credit">Illustrative photography</p>
+        <h2 id="project-feature-title" class="card-title"><span>${escapeText(project.title)}</span></h2>
+        <p id="project-feature-label" class="project-feature-credit">${project.sample ? 'Sample project · ' : ''}Illustrative photography</p>
+        <span class="text-link">View project ${arrow}</span>
       </div>
     </a>
   </section>`;
 }
 
 function projectDetail() {
-  return `<section class="frame photo-panel project-hero">
-    ${picture(project, { className: 'panel-image', eager: true })}
-    <div class="frame hero-content">
-      <h1 tabindex="-1" class="editorial">${escapeText(project.title)}</h1>
-      <p>Illustrative project photography</p>
-      ${action(`#inquiry/project/${project.id}`, 'Discuss your project', 'button--light')}
-    </div>
+  return `<section class="frame project-hero">
+    <h1 tabindex="-1" class="editorial">${escapeText(project.title)}</h1>
+    <figure>${picture(project, { eager: true })}<figcaption>Illustrative project photography</figcaption></figure>
+    ${action(inquiryUrl('project', project), 'Discuss your project', 'button--light')}
   </section>
   <section class="frame project-overview">
-    <nav class="crumb project-breadcrumb" aria-label="Breadcrumb"><a href="#projects">All projects</a></nav>
     <div><h2>Project overview</h2><p>${escapeText(project.description ?? 'Sample project. Scope and location are pending confirmation.')}</p></div>
     <dl class="facts">
       <div><dt>Service</dt><dd>${escapeText(project.service || 'Construction')}</dd></div>
@@ -257,35 +296,49 @@ function field(name, label, { type = 'text', optional = false, wide = false, lim
 function inquiryDetails(kind, item, type) {
   if (kind === 'property') {
     return {
-      kind, item, title: 'Inquire about this property', context: 'Property inquiry',
+      kind, item, title: item.market === 'sale' ? 'Purchase inquiry' : 'Lease inquiry',
+      prompt: item.market === 'sale' ? 'Ask about the price, a viewing or the next steps to buy.' : 'Ask about the lease terms or share your preferred move-in date.',
+      context: `${markets[item.market]} · ${types[item.type]}`,
+      active: listingUrl(item.market), parent: [detailUrl(item, type), item.title],
       back: detailUrl(item, type), backLabel: 'Back to property', submitLabel: 'Send inquiry',
-      afterSubmit: listingUrl(item.market, type), afterSubmitLabel: 'Back to properties',
+      afterSubmit: listingUrl(item.market, type), afterSubmitLabel: 'Back to results',
     };
   }
   if (kind === 'project') {
     return {
       kind, item, title: 'Discuss your project', context: 'Project consultation',
+      prompt: 'Tell us what you’d like to do and which parts of this project caught your eye.',
+      active: '#projects', parent: [`#project/${item.id}`, item.title],
       back: `#project/${item.id}`, backLabel: 'Back to project',
     };
   }
   if (kind === 'service') {
     return {
       kind, item, title: `Discuss ${item.title.toLowerCase()}`, context: 'Service consultation',
-      back: '#services', backLabel: 'Back to services',
+      prompt: item.description,
+      active: '#services', back: '#services', backLabel: 'Back to services',
     };
+  }
+  const from = history.state?.from;
+  const previous = mainNavigation.find(([href]) => href === from?.split('?')[0]);
+  if (previous && previous[0] !== '#home') {
+    const [active] = previous;
+    const listings = active.startsWith('#properties/');
+    const backLabel = listings ? 'Back to results' : active === '#services' ? 'Back to services' : 'Back to projects';
+    return { title: adviceLabel, active, back: escapeText(from), backLabel };
   }
   return { title: adviceLabel, back: '#home', backLabel: 'Back to home' };
 }
 
-function inquiryPage({ kind, item, title, context, back, backLabel, submitLabel = adviceLabel }) {
+function inquiryPage({ kind, item, title, context, prompt, submitLabel = adviceLabel }) {
   return `<section class="frame inquiry-page">
-    <nav class="crumb" aria-label="Breadcrumb"><a href="${back}">${backLabel}</a></nav>
     <h1 tabindex="-1">${title}</h1>
-    <p class="inquiry-note" id="inquiry-note">Tell us what you’re looking for and how we can reach you.</p>
+    <p class="inquiry-note" id="inquiry-note">${escapeText(prompt || 'Tell us what you’re looking for. We’ll use your contact details to reply.')}</p>
     <div class="inquiry-layout">
       ${item ? `<aside class="selection" aria-label="Selected ${kind}">
-        ${item.image ? `<figure>${picture(item)}<figcaption>Illustrative photography</figcaption></figure>` : ''}
-        <div class="selection-label"><p>${context}</p><p class="editorial">${escapeText(item.title)}</p></div>
+        ${item.image ? `<figure>${picture(item, { eager: true })}<figcaption>Illustrative photography</figcaption></figure>` : ''}
+        ${kind === 'service' ? elevation : ''}
+        <div class="selection-label"><p class="editorial">${escapeText(item.title)}</p><p>${context}</p></div>
       </aside>` : ''}
       <form class="inquiry-form" id="inquiry-form" action="/api/inquiries" method="post" novalidate aria-describedby="inquiry-note">
         <fieldset class="form-grid">
@@ -312,6 +365,10 @@ function showConfirmation(form, delivery, back, backLabel) {
   form.querySelector('h2').focus();
 }
 
+// A visitor can check the details and return without retyping. Keep the
+// unfinished form in this tab's memory only, never in a URL or browser storage.
+let draft;
+
 function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = back, afterSubmitLabel = backLabel }) {
   const form = document.querySelector('#inquiry-form');
   const fieldset = form.querySelector('fieldset');
@@ -321,7 +378,12 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
   const status = form.querySelector('.form-status');
   const messages = { name: 'Enter your name.', email: 'Enter a valid email address.', message: 'Enter your message.' };
   const fields = Object.keys(messages).map(name => form.elements.namedItem(name));
-  let lastAttempt;
+  const topic = `${kind}/${item?.id ?? ''}`;
+  if (draft?.topic !== topic) draft = { topic, values: {} };
+  const currentDraft = draft;
+  for (const [name, value] of Object.entries(currentDraft.values)) {
+    form.elements.namedItem(name).value = value;
+  }
 
   function setError(input, message) {
     const error = document.querySelector(`#${input.id}-error`);
@@ -343,6 +405,7 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
   }
 
   form.addEventListener('input', event => {
+    currentDraft.values = Object.fromEntries(new FormData(form));
     if (event.target.getAttribute('aria-invalid') !== 'true') return;
     if (event.target.name === 'phone') setError(event.target, '');
     else validate(event.target);
@@ -363,21 +426,22 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
     form.setAttribute('aria-busy', 'true');
     label.textContent = 'Sending…';
     try {
-      if (lastAttempt?.payload !== payload) lastAttempt = { payload, key: crypto.randomUUID() };
+      if (currentDraft.attempt?.payload !== payload) currentDraft.attempt = { payload, key: crypto.randomUUID() };
       const response = await fetch(form.action, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': lastAttempt.key },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': currentDraft.attempt.key },
         body: payload,
         signal: AbortSignal.timeout(15000),
       });
       const result = await response.json();
-      if (!form.isConnected) return;
       if (response.ok && (result.delivery === 'local' || result.delivery === 'email')) {
-        showConfirmation(form, result.delivery, afterSubmit, afterSubmitLabel);
+        if (draft === currentDraft) draft = undefined;
+        if (form.isConnected) showConfirmation(form, result.delivery, afterSubmit, afterSubmitLabel);
         return;
       }
+      if (!form.isConnected) return;
       status.textContent = result.message || 'We couldn’t confirm receipt. Please try again.';
-      if (response.status === 409) lastAttempt = undefined;
+      if (response.status === 409) currentDraft.attempt = undefined;
       for (const name of ['name', 'email', 'phone', 'message']) {
         if (typeof result.errors?.[name] !== 'string') continue;
         const input = form.elements.namedItem(name);
@@ -396,13 +460,21 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
   });
 }
 
+function updateMarketLinks(type) {
+  for (const link of app.querySelectorAll('a[href^="#properties/"]')) {
+    const market = link.hash.split('?')[0].split('/')[1];
+    link.href = listingUrl(market, type);
+  }
+}
+
 function bindBrowse(market, initialType) {
   const selector = document.querySelector('#property-type');
 
   function filter(type) {
     const url = listingUrl(market, type);
     // Keep the current browse state in browser history when the visitor opens a listing.
-    history.replaceState(null, '', url);
+    history.replaceState(history.state, '', url);
+    updateMarketLinks(type);
     showResults(market, type);
   }
 
@@ -418,37 +490,61 @@ function bindBrowse(market, initialType) {
 
 function notFound() {
   return `<section class="frame missing-page"><h1 tabindex="-1">Page unavailable</h1>
-    ${action('#properties/sale', 'Browse properties')}</section>`;
+    ${action('#home', 'Return home')}</section>`;
 }
 
 function render(focusHeading = false) {
   const [path, query = ''] = window.location.hash.slice(1).split('?');
   const [section, segment, id, extra] = path.split('/');
-  const requestedType = new URLSearchParams(query).get('type') ?? 'all';
+  const filterQuery = section === 'inquiry' && !segment ? history.state?.from?.split('?')[1] : query;
+  const requestedType = new URLSearchParams(filterQuery).get('type') ?? 'all';
   const type = Object.hasOwn(types, requestedType) ? requestedType : 'all';
   const property = properties.find(item => item.id === (section === 'inquiry' ? id : segment));
   const isHome = (!section || section === 'home') && !segment;
 
   let title = company;
   let markup = notFound();
+  let active;
+  let trail = '';
+  let contact = '#inquiry';
   let ready;
 
   if (isHome) {
+    active = '#home';
     markup = homePage();
   } else if (section === 'properties' && Object.hasOwn(markets, segment) && !id) {
+    active = listingUrl(segment);
+    trail = pagePath(active, segment === 'sale' ? 'Buy' : 'Lease');
     title = `Properties ${markets[segment].toLowerCase()}`;
     markup = browsePage(segment, type);
     ready = () => bindBrowse(segment, type);
   } else if (section === 'property' && property && !id) {
+    active = listingUrl(property.market);
+    contact = inquiryUrl('property', property, type);
+    const featured = history.state?.from === '#home';
+    trail = pagePath(active, property.title, {
+      back: featured ? '#home' : listingUrl(property.market, type),
+      backLabel: featured ? 'Featured properties' : 'Back to results',
+    });
     title = property.title;
     markup = propertyDetail(property, type);
   } else if (section === 'services' && !segment) {
+    active = '#services';
+    trail = pagePath(active, 'Build');
     title = 'Construction and renovation';
     markup = servicesPage();
   } else if (section === 'projects' && !segment) {
+    active = '#projects';
+    trail = pagePath(active, 'Projects');
     title = 'Projects';
     markup = projectsPage();
   } else if (section === 'project' && segment === project.id && !id) {
+    active = '#projects';
+    contact = inquiryUrl('project', project);
+    const fromHome = history.state?.from === '#home';
+    trail = pagePath(active, project.title, {
+      back: fromHome ? '#home' : '#projects', backLabel: fromHome ? 'Back to home' : 'Back to projects',
+    });
     title = project.title;
     markup = projectDetail();
   } else if (section === 'inquiry' && !extra) {
@@ -459,22 +555,50 @@ function render(focusHeading = false) {
 
     if (item || (!segment && !id)) {
       const inquiry = inquiryDetails(segment, item, type);
-      title = 'Inquiry';
+      active = inquiry.active;
+      contact = null;
+      trail = pagePath(active, 'Inquiry', inquiry);
+      title = item ? `Inquiry · ${item.title}` : adviceLabel;
       markup = inquiryPage(inquiry);
       ready = () => bindInquiry(inquiry);
     }
   }
 
   document.title = title === company ? company : `${title} | MRN Premier`;
-  const routeClass = focusHeading && !isHome ? ' class="route-enter"' : '';
-  app.innerHTML = `${siteHeader(isHome)}<main id="main-content" tabindex="-1"${routeClass}>${markup}</main>${siteFooter()}`;
+  const position = history.state?.position;
+  const routeClass = focusHeading && !position && !isHome ? 'route-enter' : '';
+  const gallery = active === '#projects' && section !== 'inquiry';
+  app.innerHTML = `${siteHeader(active, contact)}<main id="main-content" tabindex="-1" class="${routeClass}${gallery ? ' gallery' : ''}">${trail}${markup}</main>${siteFooter(active, contact)}`;
+  if (type !== 'all' && active?.startsWith('#properties/')) updateMarketLinks(type);
   ready?.();
 
   if (focusHeading) {
-    window.scrollTo(0, 0);
-    document.querySelector('h1').focus({ preventScroll: true });
+    const previous = position && app.querySelectorAll('a')[position.index];
+    const target = previous?.hash === position?.link && previous?.getBoundingClientRect().width
+      ? previous : document.querySelector('h1');
+    target.focus({ preventScroll: true });
+    window.scrollTo(0, position?.y ?? 0);
   }
 }
+
+// Restore the exact result, service or featured card when retracing a visit.
+history.scrollRestoration = 'manual';
+app.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (link.hash === location.hash) {
+    event.preventDefault();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (link.matches('[data-return], .crumb a') && link.hash === history.state?.from) {
+    event.preventDefault();
+    history.back();
+    return;
+  }
+  const index = Array.from(app.querySelectorAll('a')).indexOf(link);
+  history.replaceState({ ...history.state, position: { y: window.scrollY, link: link.hash, index } }, '');
+});
 
 document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault();
@@ -501,5 +625,9 @@ app.addEventListener('focusout', event => {
   const menu = event.target.closest('.mobile-menu[open]');
   if (menu && event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
 });
-window.addEventListener('hashchange', () => render(true));
+window.addEventListener('hashchange', event => {
+  if (!history.state) history.replaceState({ from: new URL(event.oldURL).hash || '#home' }, '');
+  render(true);
+});
+history.replaceState(history.state ?? { from: null }, '');
 render();
