@@ -17,6 +17,20 @@ export const properties = [
   },
 ];
 
+// Illustrative values for reviewing the layout on a local server only.
+// Keep confirmed facts on the property records above.
+if (['127.0.0.1', 'localhost', '[::1]'].includes(new URL(import.meta.url).hostname)) {
+  const examples = {
+    'detached-family-home': { location: 'Quezon City', area: '210 m²', price: '₱18,500,000' },
+    'high-rise-residence': { location: 'Makati City', area: '86 m²', price: '₱12,800,000' },
+    'furnished-residence': { location: 'Taguig City', area: '72 m²', price: '₱65,000 / month' },
+    'modern-home': { location: 'Pasig City', area: '165 m²', price: '₱90,000 / month' },
+  };
+  for (const item of properties) {
+    if (item.sample && !item.location && !item.area && !item.price) Object.assign(item, examples[item.id]);
+  }
+}
+
 export const project = {
   id: 'construction', sample: true, title: 'Construction project', image: 'construction.webp',
   alt: 'Cranes and buildings under construction at dusk',

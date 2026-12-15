@@ -29,18 +29,24 @@
   --gutter: clamp(24px, 5vw, 72px);
   color: var(--olive);
   background: var(--paper);
-  font: 16px/1.55 var(--sans);
+  font: 100%/1.55 var(--sans);
   font-synthesis: none;
 }
 
 *, *::after, *::before { box-sizing: border-box; }
 body { margin: 0; }
+/* Reflow with the reader's text size as well as the viewport. */
+#app {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  --mobile-header: max(78px, min(14vw, 3.6rem), 2.6rem);
+}
 ::selection { background: var(--olive); color: var(--paper); }
 .photo-panel ::selection, .home-project ::selection, .site-footer ::selection { background: var(--paper); color: var(--shade); }
 img { display: block; width: 100%; }
 a { color: inherit; }
-button, input, select, textarea { color: inherit; font: inherit; }
-button, summary, select { cursor: pointer; }
+button, input, textarea { color: inherit; font: inherit; }
+button, summary { cursor: pointer; }
 p, h1, h2, h3, figure, dl, dd { margin: 0; }
 h1, h2, h3 { font-weight: 400; line-height: 1.08; }
 h1 { font-size: clamp(2.6rem, 5.4vw, 5.2rem); }
@@ -159,7 +165,7 @@ html { scroll-padding-top: 7rem; }
 .desktop-nav a { position: relative; font-size: .935rem; font-weight: 500; min-height: 44px; }
 .desktop-nav a[aria-current] { font-weight: 700; }
 .desktop-nav a[aria-current]::after { transform: scaleX(1); }
-@media (min-width: 921px) {
+@container (width > 57.5rem) {
   .desktop-nav a .section-mark { position: absolute; right: calc(100% + .35rem); }
   .desktop-nav { gap: clamp(2.8rem, 3.7vw, 3.75rem); }
   .crumb .section-mark { display: none; }
@@ -335,7 +341,7 @@ html { scroll-padding-top: 7rem; }
   margin-block: .5rem 2rem;
 }
 .browse-intro h1 { font-size: clamp(2.8rem, 5.2vw, 5rem); letter-spacing: -.025em; }
-.browse-intro h1 .editorial { white-space: nowrap; }
+.browse-intro h1 .editorial { display: inline-block; }
 .browse-intro h1, .projects-heading h1 { word-spacing: .08em; }
 .results-count { font-size: .95rem; font-weight: 600; }
 [data-market="lease"] .browse-intro {
@@ -346,7 +352,7 @@ html { scroll-padding-top: 7rem; }
   padding: clamp(1.5rem, 3.5vw, 3.25rem);
   color: var(--paper);
   background:
-    linear-gradient(90deg, var(--olive) 12%, rgb(73 68 44 / .96) 40%, rgb(51 46 28 / .56) 60%, transparent 84%),
+    linear-gradient(90deg, var(--olive) 12%, rgb(73 68 44 / .96) 40%, rgb(51 46 28 / .56) 60%, var(--lease-edge, transparent) 84%),
     var(--olive) url('media/services-interior.webp') right 52% / 66% auto no-repeat;
 }
 [data-market="lease"] .browse-intro h1 { font-size: clamp(2.2rem, 4.4vw, 4.25rem); }
@@ -365,9 +371,71 @@ html { scroll-padding-top: 7rem; }
 .market-nav a[aria-current='page'] { background: var(--olive); color: var(--paper); font-weight: 700; }
 .market-nav a[aria-current='page']:focus-visible { outline-color: var(--olive); }
 .filter-label { font-size: .9rem; font-weight: 700; }
-#property-type { min-height: 44px; max-width: 100%; padding-inline: .65rem; border: 1px solid var(--olive); border-radius: 0; background: var(--paper); }
+.property-filter { position: relative; width: 13rem; max-width: 100%; -webkit-tap-highlight-color: rgb(93 88 57 / .16); }
+.filter-toggle, .filter-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7em;
+  min-height: 44px;
+  padding: .55em .95em;
+  cursor: pointer;
+  text-align: left;
+}
+.filter-toggle {
+  width: 100%;
+  border: 1px solid var(--olive);
+  background: var(--paper);
+  font-weight: 500;
+}
+.filter-toggle::after {
+  content: '';
+  flex: none;
+  width: .58em;
+  height: .58em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-22%) rotate(45deg);
+}
+.filter-toggle[aria-expanded="true"] { color: var(--paper); background: var(--olive); }
+.filter-toggle[aria-expanded="true"]::after { transform: translateY(22%) rotate(225deg); }
+.filter-toggle:focus-visible { outline-color: var(--olive); outline-offset: 2px; }
+.filter-list {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 6px) 0 auto;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 0 12px 30px rgb(37 35 23 / .16);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.filter-list--above { top: auto; bottom: calc(100% + 6px); }
+.filter-option { min-height: 48px; }
+.filter-option + .filter-option { border-top: 1px solid var(--rule); }
+.filter-count { font-size: .9em; font-weight: 400; }
+.filter-option[aria-selected="true"] { font-weight: 700; }
+.filter-option[aria-selected="true"]::after {
+  content: '';
+  flex: none;
+  width: .42em;
+  height: .8em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-10%) rotate(45deg);
+}
+.filter-option[aria-disabled="true"] { color: #827c6b; cursor: not-allowed; }
+.filter-option[data-active] { background: color-mix(in srgb, var(--paper) 88%, var(--olive)); }
+.filter-toggle:focus-visible + .filter-list .filter-option[data-active] { outline: 2px solid var(--olive); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .filter-toggle[aria-expanded="false"]:hover,
+  .filter-option:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--paper) 90%, var(--olive)); }
+}
 .property-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(2rem, 4vw, 3.75rem) clamp(1.25rem, 3vw, 2.75rem); }
-.browse-page[data-market="sale"] .property-grid { margin-top: 1.75rem; }
+.browse-page[data-market="sale"] .property-grid { margin-top: 1.75rem; align-items: stretch; }
 .property-card:only-child { grid-column: 1/-1; }
 .property-card { min-width: 0; }
 .property-link { display: block; text-decoration: none; }
@@ -376,8 +444,16 @@ html { scroll-padding-top: 7rem; }
 .card-body { padding-top: .85rem; }
 .card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem 1rem; font-size: .88rem; }
 .card-meta span:first-child { font-weight: 700; }
+.card-meta + .card-title { margin-block: .35rem .5rem; }
 .card-title { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .6rem; font: italic clamp(1.7rem, 3.1vw, 2.75rem)/1.16 var(--serif); }
 .card-title .arrow { font-size: 1rem; }
+.listing-facts { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1rem; font-size: .95rem; }
+.listing-facts dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.listing-facts dd { display: flex; align-items: center; gap: .28em; }
+.listing-facts div:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+.listing-facts div + div { border-inline-start: 1px solid var(--rule); padding-inline-start: 1rem; }
+[data-market="sale"] .property-link { display: flex; flex-direction: column-reverse; justify-content: space-between; height: 100%; gap: 1rem; }
+.browse-page .card-body { padding: 0; }
 [data-market="lease"] .property-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
 [data-market="lease"] .property-link, [data-market="sale"] .property-card:only-child .property-link {
   display: grid;
@@ -387,8 +463,7 @@ html { scroll-padding-top: 7rem; }
 }
 [data-market="sale"] .property-card:only-child .property-link { grid-template-columns: 55% 1fr; }
 [data-market="lease"] .property-link { padding-block: 1.5rem; border-bottom: 1px solid var(--rule); }
-[data-market="lease"] .card-body { padding: 0; }
-[data-market="lease"] .card-body .text-link { margin-top: 1.6rem; }
+[data-market="lease"] .card-body .text-link { margin-top: 1rem; }
 [data-market="lease"] .listing-photo { aspect-ratio: 1.8; }
 .empty-results { grid-column: 1/-1; min-height: 180px; padding: 2.4rem 0; border-block: 1px solid var(--rule); }
 .empty-results h2 { font-size: 1.6rem; margin-bottom: .6rem; }
@@ -405,7 +480,7 @@ html { scroll-padding-top: 7rem; }
 .detail-title { grid-area: title; }
 .detail-title h1 { font-size: clamp(2.3rem, 3.8vw, 3.85rem); line-height: 1.08; text-wrap: balance; }
 .item-label { margin-top: .85rem; font-size: .9rem; font-weight: 700; }
-@media (min-width: 761px) {
+@container (width > 47.5rem) {
   [data-market="lease"] .detail-layout {
     grid-template-columns: minmax(19rem, 1fr) minmax(0, 1.45fr);
     grid-template-areas: 'title photo' 'specs photo';
@@ -488,6 +563,8 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
 .selection-label p:last-child { font-size: .87rem; font-weight: 700; }
 .selection-label .editorial { font-size: clamp(1.6rem, 2.5vw, 2.25rem); line-height: 1.16; margin-bottom: .5rem; }
 .inquiry-form { grid-column: 1; grid-row: 1; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.discard-draft { min-height: 44px; padding: .4rem 0; border: 0; background: none; font-size: .9rem; text-decoration: underline; text-underline-offset: .2em; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.45rem 1.35rem; min-inline-size: 0; margin: 0 0 1.65rem; padding: 0; border: 0; }
 .form-status:not(:empty) { margin-top: .75rem; }
 .inquiry-form button:disabled { opacity: .7; cursor: wait; }
@@ -510,22 +587,23 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
 .footer-content .brand + p { margin-top: 1rem; }
 .footer-note { grid-column: 1/-1; border-top: 1px solid color-mix(in srgb, currentColor 46%, transparent); padding-top: 1rem; font-size: .82rem; }
 
-@media (min-width: 761px) and (max-width: 1050px) {
+@container (47.5rem < width <= 65.625rem) {
   .header-content, .footer-content nav { gap: 1rem; }
   .header-content .brand { font-size: 2rem; }
   .entry-panel a { font-size: .85rem; }
 }
 
-@media (max-width: 920px) {
+@container (max-width: 57.5rem) {
   .desktop-nav { gap: 1rem; }
   .home-hero__content { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
   .home-hero__support { border-top: 0; padding-top: 0; }
 }
 
-@media (max-width: 760px) {
-  html { scroll-padding-top: 9rem; }
-  .header-content { grid-template-columns: 1fr auto; min-height: 78px; gap: .8rem; }
-  .header-content .brand { font-size: clamp(1.5rem, 7.8vw, 2rem); }
+@media (max-width: 47.5em) { html { scroll-padding-top: 9rem; } }
+
+@container (max-width: 47.5rem) {
+  .header-content { grid-template-columns: 1fr auto; min-height: var(--mobile-header); gap: .8rem; }
+  .header-content .brand { font-size: min(7.8vw, 2rem); }
   .desktop-nav, .header-contact { display: none; }
   .mobile-menu { display: block; position: relative; }
   .mobile-menu summary {
@@ -563,7 +641,7 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
     z-index: 2;
     inset: calc(100% + .75rem) 0 auto auto;
     width: min(24rem, calc(100vw - 2 * var(--gutter)));
-    max-height: calc(100dvh - 8.5rem);
+    max-height: calc(100dvh - var(--mobile-header) - 1.5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: .65rem .9rem .9rem;
@@ -634,7 +712,7 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
 
   .page-path {
     position: sticky;
-    top: 79px;
+    top: calc(var(--mobile-header) + 1px);
     z-index: 1;
     background: var(--paper);
     width: 100%;
@@ -645,7 +723,7 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
     font-size: .875rem;
   }
   .gallery .page-path { background: var(--shade); border-color: rgb(248 243 237 / .36); }
-  .page-path .mobile-location { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; }
+  .page-path .mobile-location { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; white-space: nowrap; }
   .page-path:has(.back-link) .crumb { display: none; }
   .browse-page, .detail-page, .inquiry-page, .projects-page, .missing-page { padding-bottom: 3.75rem; }
   .browse-intro { margin-block: 1.5rem; flex-wrap: wrap; }
@@ -659,12 +737,15 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
   [data-market="lease"] .browse-intro h1 { font-size: clamp(1.85rem, 9vw, 3rem); }
   [data-market="lease"] .browse-intro h1 .editorial { display: block; }
   .results-count { font-size: .875rem; }
-  .browse-toolbar { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .75rem; }
-  .market-nav { grid-column: 1/-1; margin: 0; }
+  .browse-toolbar { flex-wrap: wrap; gap: .75rem; }
+  .market-nav { flex: 1 0 100%; margin: 0; }
   .market-nav a { flex: 1; }
-  #property-type { width: 100%; }
+  .property-filter { flex: 1 0 auto; min-width: 0; }
   .property-grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  [data-market="sale"] .property-card:only-child .property-link { display: block; }
+  [data-market="sale"] .property-card:only-child .property-link { display: flex; gap: 1rem; }
+  .listing-facts { font-size: .9rem; column-gap: .65rem; }
+  .listing-facts div + div { padding-inline-start: .65rem; }
+  [data-market="lease"] .listing-facts div:last-child { width: 100%; padding: 0; border: 0; }
   .listing-photo { aspect-ratio: 4 / 3; }
   [data-market="lease"] .property-link { grid-template-columns: 35% minmax(0, 1fr); gap: 1rem; padding-block: 1.25rem; }
   [data-market="lease"] .listing-photo { aspect-ratio: .83; }
@@ -701,9 +782,48 @@ figcaption { padding-top: .55rem; font-size: .8rem; }
   .selection-label .editorial { font-size: 1.4rem; margin-bottom: .3rem; }
   .form-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .inquiry-form .button { width: 100%; }
+  .form-actions { justify-content: center; }
 
-  .footer-content { grid-template-columns: 1fr; gap: 1.4rem; }
+  .footer-content { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .footer-content .brand { font-size: min(2.25rem, 12vw); }
   .footer-content nav { justify-content: start; gap: 1rem 1.25rem; }
+}
+
+@container (width < 23rem) {
+  .listing-facts div:last-child { width: 100%; padding: 0; border: 0; }
+}
+
+@container (width < 20rem) {
+  .header-content { gap: .35rem; }
+  .mobile-menu summary { justify-content: center; padding: .25rem .15rem; }
+  .menu-icon, .mobile-nav__link .arrow { display: none; }
+  .mobile-nav { padding: .5rem; }
+  .mobile-nav__link { font-size: 1.23rem; gap: .4rem; padding-inline: 0; }
+  .mobile-nav__link .section-mark { width: 1em; height: 1em; }
+  .mobile-nav__contact { padding: .5rem; gap: .25rem; }
+  .mobile-nav__contact .editorial { font-size: 1.15rem; }
+  .page-path { position: static; flex-wrap: wrap; gap: .15rem .75rem; }
+  .back-link { flex-shrink: 1; }
+  .page-path .mobile-location { order: -1; }
+  .entry-panel a { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .entry-panel .section-mark, .entry-panel .arrow { grid-row: 1 / 3; }
+  .entry-panel .arrow { grid-column: 3; }
+  .browse-intro h1, [data-market="lease"] .browse-intro h1 { font-size: min(2rem, 16.5vw); }
+  [data-market="lease"] .browse-intro { --lease-edge: rgb(37 35 23 / .6); }
+  .market-nav a { padding-inline: .15rem; font-size: min(1rem, 8.5vw); }
+  .property-filter { font-size: min(1rem, 8.2vw); }
+  .filter-option, .filter-toggle { padding-inline: .55em; gap: .4em; }
+  .listing-facts { display: grid; }
+  .listing-facts div + div { border: 0; padding: 0; }
+  [data-market="lease"] .property-link { grid-template-columns: minmax(0, 1fr); }
+  [data-market="lease"] .listing-photo { aspect-ratio: 1.8; }
+  .detail-title h1, .inquiry-page h1, .projects-heading h1,
+  .home-featured h2, .home-project h2 { font-size: 1.65rem; }
+  .card-title, .service-offering h2 { font-size: 1.4rem; }
+  .selection { flex-wrap: wrap; }
+  .facts > div { display: grid; gap: .25rem; }
+  .facts dd { text-align: left; }
+  .button { padding-inline: .5rem; gap: .5rem; }
 }
 
 @media (max-height: 480px) {

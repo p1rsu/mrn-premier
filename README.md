@@ -18,6 +18,10 @@ Open `http://127.0.0.1:3000`. Local mode validates and saves submissions in the 
 
 Edit `public/catalog.mjs` to update the property records, feature a listing on the homepage, or supply pricing, public location, and floor area. The same catalog defines the construction project and services. Keep the IDs stable so existing links and inquiry references continue to work. The initial listings and project are labeled samples. The existing photo credits and licenses are in `NOTICE.txt`.
 
+Use display strings for `location`, `area` (including units), and `price` (including currency and the rental period for a lease). The listing cards and property details share these values. Only localhost and loopback previews show example figures for the four sample listings. Adding any of the three fields disables the example values for that listing. Remove the sample flag when publishing a verified property.
+
+Property type counts come from the current sale or lease inventory. To check draft retention, start a property inquiry, return to results, open Get Expert Advice, then revisit the same property inquiry. Each draft lives in the current page's memory until sent or discarded. Reloading or closing the page clears all drafts.
+
 ## Enable email delivery
 
 Copy `.env.example` to `.env`. Set `INQUIRY_MODE=email`, put the receiving inbox in `INQUIRY_TO`, and supply `INQUIRY_FROM` from a verified sender domain plus `RESEND_API_KEY`. Keep those values in the local environment or the hosting provider’s environment settings. The visitor’s email is used as the reply-to address.

@@ -17,6 +17,16 @@
     animation: content-arrival 280ms var(--ease-out);
   }
 
+  .filter-toggle, .filter-option {
+    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  }
+  .filter-toggle::after { transition: transform 180ms var(--ease-out); }
+  .filter-list:not([hidden]) { animation: filter-open 160ms var(--ease-out); transform-origin: top; }
+  .filter-list--above:not([hidden]) { transform-origin: bottom; }
+  @keyframes filter-open {
+    from { opacity: 0; transform: scaleY(.96); }
+  }
+
   .service-spread .elevation {
     animation: reveal-elevation 720ms var(--ease-out) backwards;
   }

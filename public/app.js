@@ -1,4 +1,5 @@
 import { properties, project, services } from './catalog.mjs';
+import { bindPropertyFilter } from './property-filter.js';
 
 const company = 'MRN Premier Realty & Construction';
 const adviceLabel = 'Get Expert Advice';
@@ -126,6 +127,18 @@ function pagePath(active, current, { back, backLabel, parent } = {}) {
   </div>`;
 }
 
+function listingFacts(item) {
+  const priceLabel = item.market === 'sale' ? 'Asking price' : 'Lease rate';
+  if (!item.location && !item.area && !item.price) {
+    return `<p class="listing-facts">Location, floor area and ${priceLabel.toLowerCase()} ${item.sample ? 'pending' : 'on request'}</p>`;
+  }
+  return `<dl class="listing-facts">
+    <div><dt>Location</dt><dd>${pin}${escapeText(item.location || 'Location on request')}</dd></div>
+    <div><dt>Floor area</dt><dd>${escapeText(item.area || 'Size on request')}</dd></div>
+    <div><dt>${priceLabel}</dt><dd>${escapeText(item.price || 'Price on request')}</dd></div>
+  </dl>`;
+}
+
 function propertyCard(item, type = 'all', featured = false) {
   const heading = featured ? 'h3' : 'h2';
   const compact = item.market === 'lease' && !featured;
@@ -134,8 +147,9 @@ function propertyCard(item, type = 'all', featured = false) {
     <a class="property-link" href="${detailUrl(item, type)}">
       <div class="media-frame">${picture(item, { className: 'listing-photo' })}</div>
       <div class="card-body">
-        <${heading} class="card-title"><span>${escapeText(item.title)}</span>${compact ? '' : arrow}</${heading}>
         <div class="card-meta"><span>${caption}</span>${item.sample ? '<span>Sample listing</span>' : ''}</div>
+        <${heading} class="card-title"><span>${escapeText(item.title)}</span>${compact ? '' : arrow}</${heading}>
+        ${listingFacts(item)}
         ${compact ? `<span class="text-link">View lease details ${arrow}</span>` : ''}
       </div>
     </a>
@@ -178,11 +192,20 @@ function homePage() {
   </section>`;
 }
 
+function matchingProperties(market, type = 'all') {
+  return properties.filter(item => item.market === market && (type === 'all' || item.type === type));
+}
+
 function browsePage(market, type) {
   const tabs = Object.entries(markets).map(([key, label]) =>
     `<a href="${listingUrl(key, type)}"${key === market ? ' aria-current="page"' : ''}>${label}</a>`).join('');
-  const choices = Object.entries(types).map(([key, label]) =>
-    `<option value="${key}"${key === type ? ' selected' : ''}>${label}</option>`).join('');
+  const choices = Object.entries(types).map(([key, label]) => {
+    const count = matchingProperties(market, key).length;
+    const unavailable = !count && key !== 'all';
+    return `<li class="filter-option" id="type-${key}" role="option" data-type="${key}"
+      aria-selected="${key === type}"${unavailable ? ' aria-disabled="true"' : ''}>
+      <span>${label} <span class="filter-count">(${count})</span></span></li>`;
+  }).join('');
 
   return `<section class="frame browse-page" data-market="${market}">
     <div class="browse-intro">
@@ -191,15 +214,20 @@ function browsePage(market, type) {
     </div>
     <div class="browse-toolbar">
       <nav class="market-nav" aria-label="Property listing type">${tabs}</nav>
-      <label class="filter-label" for="property-type">Property type</label>
-      <select id="property-type">${choices}</select>
+      <label class="filter-label" id="property-type-label" for="property-type">Property type</label>
+      <div class="property-filter">
+        <button id="property-type" class="filter-toggle" type="button" role="combobox"
+          aria-labelledby="property-type-label" aria-expanded="false" aria-controls="property-options"
+          aria-haspopup="listbox"></button>
+        <ul class="filter-list" role="listbox" aria-labelledby="property-type-label" id="property-options" hidden>${choices}</ul>
+      </div>
     </div>
     <div id="property-results" class="property-grid"></div>
   </section>`;
 }
 
 function showResults(market, type) {
-  const matches = properties.filter(item => item.market === market && (type === 'all' || item.type === type));
+  const matches = matchingProperties(market, type);
   document.querySelector('#results-count').textContent = `${matches.length} ${matches.length === 1 ? 'property' : 'properties'}`;
   document.querySelector('#property-results').innerHTML = matches.length
     ? matches.map(item => propertyCard(item, type)).join('')
@@ -348,7 +376,10 @@ function inquiryPage({ kind, item, title, context, prompt, submitLabel = adviceL
           ${field('message', 'Your message', { type: 'textarea', wide: true, limit: 4000 })}
           <div hidden><label for="website">Leave this field blank</label><input id="website" name="website" autocomplete="off" tabindex="-1"></div>
         </fieldset>
-        <button type="submit" class="button">${submitLabel}${arrow}</button>
+        <div class="form-actions">
+          <button type="submit" class="button">${submitLabel}${arrow}</button>
+          <button type="reset" class="discard-draft" hidden>Discard draft</button>
+        </div>
         <p class="form-status" role="status"></p>
       </form>
     </div>
@@ -367,23 +398,24 @@ function showConfirmation(form, delivery, back, backLabel) {
 
 // A visitor can check the details and return without retyping. Keep the
 // unfinished form in this tab's memory only, never in a URL or browser storage.
-let draft;
+const drafts = new Map();
 
 function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = back, afterSubmitLabel = backLabel }) {
   const form = document.querySelector('#inquiry-form');
   const fieldset = form.querySelector('fieldset');
-  const submit = form.querySelector('button');
+  const submit = form.querySelector('[type="submit"]');
+  const discard = form.querySelector('[type="reset"]');
   const label = submit.firstChild;
   const idleLabel = label.textContent;
   const status = form.querySelector('.form-status');
   const messages = { name: 'Enter your name.', email: 'Enter a valid email address.', message: 'Enter your message.' };
   const fields = Object.keys(messages).map(name => form.elements.namedItem(name));
   const topic = `${kind}/${item?.id ?? ''}`;
-  if (draft?.topic !== topic) draft = { topic, values: {} };
-  const currentDraft = draft;
+  let currentDraft = drafts.get(topic) ?? { values: {} };
   for (const [name, value] of Object.entries(currentDraft.values)) {
     form.elements.namedItem(name).value = value;
   }
+  discard.hidden = !drafts.has(topic);
 
   function setError(input, message) {
     const error = document.querySelector(`#${input.id}-error`);
@@ -404,8 +436,24 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
     return valid;
   }
 
+  form.addEventListener('reset', event => {
+    if (!window.confirm('Discard this inquiry draft?')) {
+      event.preventDefault();
+      return;
+    }
+    drafts.delete(topic);
+    currentDraft = { values: {} };
+    discard.hidden = true;
+    status.textContent = '';
+    for (const input of form.querySelectorAll('[aria-invalid]')) setError(input, '');
+    fields[0].focus();
+  });
   form.addEventListener('input', event => {
-    currentDraft.values = Object.fromEntries(new FormData(form));
+    // A response to an earlier submission must not clear a newer edit.
+    currentDraft = { ...currentDraft, values: Object.fromEntries(new FormData(form)) };
+    discard.hidden = !Object.values(currentDraft.values).some(Boolean);
+    if (discard.hidden) drafts.delete(topic);
+    else drafts.set(topic, currentDraft);
     if (event.target.getAttribute('aria-invalid') !== 'true') return;
     if (event.target.name === 'phone') setError(event.target, '');
     else validate(event.target);
@@ -420,9 +468,11 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
       return;
     }
     const values = Object.fromEntries(new FormData(form));
+    currentDraft.values = values;
+    drafts.set(topic, currentDraft);
     const payload = JSON.stringify({ ...values, kind, reference: item?.id ?? '' });
     let fieldToFocus;
-    submit.disabled = fieldset.disabled = true;
+    submit.disabled = discard.disabled = fieldset.disabled = true;
     form.setAttribute('aria-busy', 'true');
     label.textContent = 'Sending…';
     try {
@@ -435,7 +485,7 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
       });
       const result = await response.json();
       if (response.ok && (result.delivery === 'local' || result.delivery === 'email')) {
-        if (draft === currentDraft) draft = undefined;
+        if (drafts.get(topic) === currentDraft) drafts.delete(topic);
         if (form.isConnected) showConfirmation(form, result.delivery, afterSubmit, afterSubmitLabel);
         return;
       }
@@ -451,7 +501,7 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
     } catch {
       if (form.isConnected) status.textContent = 'We couldn’t confirm receipt. Your details are still here so you can try again.';
     } finally {
-      submit.disabled = fieldset.disabled = false;
+      submit.disabled = discard.disabled = fieldset.disabled = false;
       form.removeAttribute('aria-busy');
       label.textContent = idleLabel;
       if (fieldToFocus) fieldToFocus.focus();
@@ -463,27 +513,17 @@ function bindInquiry({ kind = 'general', item, back, backLabel, afterSubmit = ba
 function updateMarketLinks(type) {
   for (const link of app.querySelectorAll('a[href^="#properties/"]')) {
     const market = link.hash.split('?')[0].split('/')[1];
-    link.href = listingUrl(market, type);
+    link.href = listingUrl(market, matchingProperties(market, type).length ? type : 'all');
   }
 }
 
 function bindBrowse(market, initialType) {
-  const selector = document.querySelector('#property-type');
-
-  function filter(type) {
+  bindPropertyFilter(document.querySelector('.browse-page'), type => {
     const url = listingUrl(market, type);
     // Keep the current browse state in browser history when the visitor opens a listing.
     history.replaceState(history.state, '', url);
     updateMarketLinks(type);
     showResults(market, type);
-  }
-
-  selector.addEventListener('change', () => filter(selector.value));
-  document.querySelector('#property-results').addEventListener('click', event => {
-    if (!event.target.closest('#clear-filter')) return;
-    selector.value = 'all';
-    filter('all');
-    selector.focus();
   });
   showResults(market, initialType);
 }
