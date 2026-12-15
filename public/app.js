@@ -130,7 +130,7 @@ function pagePath(active, current, { back, backLabel, parent } = {}) {
 function listingFacts(item) {
   const priceLabel = item.market === 'sale' ? 'Asking price' : 'Lease rate';
   if (!item.location && !item.area && !item.price) {
-    return `<p class="listing-facts">Location, floor area and ${priceLabel.toLowerCase()} ${item.sample ? 'pending' : 'on request'}</p>`;
+    return `<p class="listing-facts">Location, floor area and pricing ${item.sample ? 'pending' : 'on request'}</p>`;
   }
   return `<dl class="listing-facts">
     <div><dt>Location</dt><dd>${pin}${escapeText(item.location || 'Location on request')}</dd></div>
@@ -141,16 +141,14 @@ function listingFacts(item) {
 
 function propertyCard(item, type = 'all', featured = false) {
   const heading = featured ? 'h3' : 'h2';
-  const compact = item.market === 'lease' && !featured;
   const caption = featured ? `${sectionMark(listingUrl(item.market))}${markets[item.market]} · ${types[item.type]}` : types[item.type];
   return `<article class="property-card">
     <a class="property-link" href="${detailUrl(item, type)}">
       <div class="media-frame">${picture(item, { className: 'listing-photo' })}</div>
       <div class="card-body">
         <div class="card-meta"><span>${caption}</span>${item.sample ? '<span>Sample listing</span>' : ''}</div>
-        <${heading} class="card-title"><span>${escapeText(item.title)}</span>${compact ? '' : arrow}</${heading}>
+        <${heading} class="card-title"><span>${escapeText(item.title)}</span>${arrow}</${heading}>
         ${listingFacts(item)}
-        ${compact ? `<span class="text-link">View lease details ${arrow}</span>` : ''}
       </div>
     </a>
   </article>`;
@@ -606,7 +604,8 @@ function render(focusHeading = false) {
 
   document.title = title === company ? company : `${title} | MRN Premier`;
   const position = history.state?.position;
-  const routeClass = focusHeading && !position && !isHome ? 'route-enter' : '';
+  const switchingMarket = section === 'properties' && history.state?.from?.startsWith('#properties/');
+  const routeClass = focusHeading && !position && !isHome && !switchingMarket ? 'route-enter' : '';
   const gallery = active === '#projects' && section !== 'inquiry';
   app.innerHTML = `${siteHeader(active, contact)}<main id="main-content" tabindex="-1" class="${routeClass}${gallery ? ' gallery' : ''}">${trail}${markup}</main>${siteFooter(active, contact)}`;
   if (type !== 'all' && active?.startsWith('#properties/')) updateMarketLinks(type);
@@ -628,7 +627,7 @@ app.addEventListener('click', event => {
   if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   if (link.hash === location.hash) {
     event.preventDefault();
-    window.scrollTo(0, 0);
+    if (!link.closest('.market-nav')) window.scrollTo(0, 0);
     return;
   }
   if (link.matches('[data-return], .crumb a') && link.hash === history.state?.from) {
@@ -637,7 +636,14 @@ app.addEventListener('click', event => {
     return;
   }
   const index = Array.from(app.querySelectorAll('a')).indexOf(link);
-  history.replaceState({ ...history.state, position: { y: window.scrollY, link: link.hash, index } }, '');
+  const position = { y: window.scrollY, link: link.hash, index };
+  history.replaceState({ ...history.state, position }, '');
+  // Keep the switch under the pointer, including when the toolbar is scrolled up.
+  if (link.closest('.market-nav')) {
+    event.preventDefault();
+    history.pushState({ from: location.hash, position }, '', link.hash);
+    render(true);
+  }
 });
 
 document.querySelector('.skip-link').addEventListener('click', event => {
